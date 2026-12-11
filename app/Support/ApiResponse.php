@@ -29,7 +29,7 @@ class ApiResponse
             'data' => $resourceClass::collection($paginator->getCollection())->resolve(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
-                'per_page' => $paginator->perPage(),
+                'limit' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'last_page' => $paginator->lastPage(),
             ],

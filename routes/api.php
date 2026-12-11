@@ -4,10 +4,18 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Public\CategoryController as PublicCategoryController;
+use App\Http\Controllers\Public\ProductController as PublicProductController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+Route::middleware('throttle:60,1')->group(function (): void {
+    Route::get('/categories', [PublicCategoryController::class, 'index']);
+    Route::get('/products', [PublicProductController::class, 'index'])->name('public.products.index');
+    Route::get('/products/{slug}', [PublicProductController::class, 'show'])->name('public.products.show');
+});
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
