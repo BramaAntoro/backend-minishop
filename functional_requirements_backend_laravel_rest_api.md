@@ -17,11 +17,11 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 ---
 
 ## 1. Product Catalog & Categories (Public API)
-- [ ] **Endpoint Daftar Kategori (`GET /api/categories`):** Mengembalikan seluruh daftar kategori (`id`, `name`, `slug`) untuk kebutuhan filter di katalog dan pilihan di form produk.
-- [ ] **Endpoint Daftar Produk (`GET /api/products`):** Mengembalikan list produk lengkap dengan relasi kategori, `name`, `slug`, `price`, `description`, `image_url`, dan `stock`.
-- [ ] **Search Produk (`GET /api/products?search=...`):** Mendukung pencarian produk berdasarkan `name` (*case-insensitive* menggunakan `ILIKE` pada PostgreSQL).
-- [ ] **Filter Produk per Kategori (`GET /api/products?category=...`):** Mendukung filter berdasarkan `category_id` atau `slug` kategori (dapat dikombinasikan dengan parameter `search`).
-- [ ] **Endpoint Detail Produk (`GET /api/products/{id}` atau `{slug}`):** Mengembalikan detail lengkap satu produk beserta data kategorinya, dan merespons `404` jika produk tidak ditemukan / sudah terhapus.
+- [x] **Endpoint Daftar Kategori (`GET /api/categories`):** Mengembalikan kategori terurut nama dengan jumlah produk aktif.
+- [x] **Endpoint Daftar Produk (`GET /api/products`):** Mengembalikan produk aktif dengan `id`, `name`, `slug`, `price`, `image_url`, `stock`, dan `created_at`.
+- [x] **Search Produk (`GET /api/products?search=...`):** Mendukung pencarian berdasarkan `name` secara case-insensitive menggunakan scope bersama.
+- [x] **Filter Produk per Kategori (`GET /api/products?category=...`):** Mendukung filter berdasarkan slug kategori dan kombinasi dengan search.
+- [x] **Endpoint Detail Produk (`GET /api/products/{slug}`):** Mengembalikan detail produk beserta data kategori dan merespons `404` jika produk tidak ditemukan atau sudah terhapus.
 
 ---
 
