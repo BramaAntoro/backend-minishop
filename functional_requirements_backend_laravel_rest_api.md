@@ -51,16 +51,16 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 ## 4. Checkout & Validasi Stok (API)
 *(Cart state dikelola di frontend/localStorage; backend memvalidasi payload cart saat proses checkout).*
 
-- [ ] **Endpoint Checkout (`POST /api/checkout`):**
-  - [ ] Validasi input dasar: `customer_name` (wajib, string), `customer_email` (wajib, email valid), dan `items` (wajib, array minimal 1 item berisi `product_id` dan `quantity` integer `min:1`).
-  - [ ] Membungkus seluruh proses dalam `DB::transaction()` agar bersifat *atomic*.
-  - [ ] Mengunci baris produk yang dibeli menggunakan `lockForUpdate()` untuk mencegah *race condition* / stok minus.
-  - [ ] Validasi keberadaan produk (belum di-*soft delete*) dan validasi stok (`product.stock >= item.quantity`). Jika stok tidak mencukupi, batalkan transaksi dan kembalikan error validasi (`422 Unprocessable Entity`) dengan pesan produk mana yang stoknya kurang.
-  - [ ] Menghitung `subtotal` (`product.price * quantity`) dan `total_amount` langsung di server (tidak mempercayai kalkulasi harga dari client).
-  - [ ] Membuat record di tabel `orders` dengan `order_number` unik dan status awal `pending` (atau `completed`).
-  - [ ] Membuat record di tabel `order_items` dengan menyimpan *snapshot* `product_name`, `price`, `quantity`, dan `subtotal`.
-  - [ ] Mengurangi kolom `stock` pada setiap produk di tabel `products` sesuai `quantity` yang dibeli.
-  - [ ] Mengembalikan response `201 Created` berisi ringkasan lengkap order yang baru dibuat untuk ditampilkan di halaman konfirmasi frontend.
+- [x] **Endpoint Checkout (`POST /api/checkout`):**
+  - [x] Validasi input dasar: `customer_name` (wajib, string), `customer_email` (wajib, email valid), dan `items` (wajib, array minimal 1 item berisi `product_id` dan `quantity` integer `min:1`).
+  - [x] Membungkus seluruh proses dalam `DB::transaction()` agar bersifat *atomic*.
+  - [x] Mengunci baris produk yang dibeli menggunakan `lockForUpdate()` untuk mencegah *race condition* / stok minus.
+  - [x] Validasi keberadaan produk (belum di-*soft delete*) dan validasi stok (`product.stock >= item.quantity`). Jika stok tidak mencukupi, batalkan transaksi dan kembalikan error validasi (`422 Unprocessable Entity`) dengan pesan produk mana yang stoknya kurang.
+  - [x] Menghitung `subtotal` (`product.price * quantity`) dan `total_amount` langsung di server (tidak mempercayai kalkulasi harga dari client).
+  - [x] Membuat record di tabel `orders` dengan `order_number` unik dan status awal `pending` (atau `completed`).
+  - [x] Membuat record di tabel `order_items` dengan menyimpan *snapshot* `product_name`, `price`, `quantity`, dan `subtotal`.
+  - [x] Mengurangi kolom `stock` pada setiap produk di tabel `products` sesuai `quantity` yang dibeli.
+  - [x] Mengembalikan response `201 Created` berisi ringkasan lengkap order yang baru dibuat untuk ditampilkan di halaman konfirmasi frontend.
 
 ---
 
@@ -75,10 +75,10 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 - [x] `POST /api/logout` → menghapus token aktif.
 - [x] Middleware `admin` (cek `role === 'admin'`) → `403` jika bukan admin.
 - [x] Proteksi route admin produk dan order dengan `auth:sanctum` serta middleware `admin`.
-- [ ] Route publik tetap terbuka: `GET /api/categories`, `GET /api/products`, `GET /api/products/{id}`, `POST /api/checkout`.
+- [x] Route publik tetap terbuka: `GET /api/categories`, `GET /api/products`, `GET /api/products/{id}`, `POST /api/checkout`.
 
 ## 7. Penyempurnaan
 - [x] Pagination pada list admin produk dan order (`?page=`, `?limit=`).
-- [ ] Checkout: gabungkan/tolak `product_id` duplikat di `items` (rule `distinct`).
-- [ ] Checkout: urutkan produk berdasarkan `id` sebelum `lockForUpdate()`.
-- [ ] Status order setelah checkout ditetapkan: `completed`.
+- [x] Checkout: gabungkan/tolak `product_id` duplikat di `items` (rule `distinct`).
+- [x] Checkout: urutkan produk berdasarkan `id` sebelum `lockForUpdate()`.
+- [x] Status order setelah checkout ditetapkan: `completed`.
