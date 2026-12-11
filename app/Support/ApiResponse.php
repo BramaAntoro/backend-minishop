@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 
 class ApiResponse
@@ -20,6 +21,25 @@ class ApiResponse
         return self::success($data, $message, 201);
     }
 
+    public static function paginated(LengthAwarePaginator $paginator, string $resourceClass, string $message = 'Data berhasil diambil.'): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'data' => $resourceClass::collection($paginator->getCollection())->resolve(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ],
+            'links' => [
+                'next' => $paginator->nextPageUrl(),
+                'prev' => $paginator->previousPageUrl(),
+            ],
+        ]);
+    }
+
     public static function error(string $message, int $status, ?array $errors = null): JsonResponse
     {
         $response = [
@@ -31,6 +51,16 @@ class ApiResponse
         }
 
         return response()->json($response, $status);
+    }
+
+    public static function conflict(string $message, ?array $data = null): JsonResponse
+    {
+        $response = ['success' => false, 'message' => $message];
+        if ($data !== null) {
+            $response['data'] = $data;
+        }
+
+        return response()->json($response, 409);
     }
 
     public static function unauthorized(string $message = 'Anda tidak belum login, harap login terlebih dahulu.'): JsonResponse
