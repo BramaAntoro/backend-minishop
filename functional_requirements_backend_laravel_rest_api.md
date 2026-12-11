@@ -10,7 +10,7 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 - [x] Tabel `products` (`id`, `category_id` FK `restrictOnDelete`, `name`, `slug` unique, `description`, `price`, `image_url`, `stock`, `timestamps`, `deleted_at` soft delete) beserta index pada `name` dan `category_id`.
 - [x] Tabel `orders` (`id`, `order_number` unique, `customer_name`, `customer_email`, `total_amount`, `status`, `timestamps`).
 - [x] Tabel `order_items` (`id`, `order_id` FK `cascadeOnDelete`, `product_id` FK `nullOnDelete`, `product_name` snapshot, `price` snapshot, `quantity`, `subtotal`, `timestamps`).
-- [x] *Constraint* PostgreSQL aktif (`price >= 0`, `stock >= 0`, `quantity > 0`).
+- [ ] *Constraint* PostgreSQL aktif (`price >= 0`, `stock >= 0`, `quantity > 0`).
 - [x] Model Eloquent (`User`, `Category`, `Product`, `Order`, `OrderItem`) lengkap dengan `$fillable`, `$casts`, relasi, dan `SoftDeletes` pada `Product`.
 - [x] Seeder menghasilkan 1 akun admin, 4–5 kategori, dan minimal 10 produk dummy (termasuk variasi stok 0 dan stok kecil).
 
@@ -28,23 +28,23 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 ## 2. Admin — Kelola Produk (CRUD API)
 *(Catatan: Sesuai technical requirements, state cart dikelola di client-side hingga checkout; sementara endpoint admin berikut mengelola data master produk dan riwayat order).*
 
-- [ ] **Tambah Produk (`POST /api/products`):**
-  - [ ] Validasi input: `category_id` (wajib, `exists:categories,id`), `name` (wajib, string), `description` (nullable/string), `price` (wajib, numeric, `min:0`), `stock` (wajib, integer, `min:0`), `image_url` (nullable, valid URL).
-  - [ ] Generate `slug` unik otomatis dari `name`.
-  - [ ] Mengembalikan response JSON produk yang baru dibuat dengan HTTP status `201 Created`.
-- [ ] **Edit Produk (`PUT/PATCH /api/products/{id}`):**
-  - [ ] Validasi input pembaruan (termasuk memastikan `price >= 0` dan `stock >= 0`).
-  - [ ] Memperbarui `slug` unik secara aman jika `name` diubah.
-  - [ ] Mengembalikan response JSON produk terbaru (`200 OK`) atau `404` jika tidak ditemukan.
-- [ ] **Hapus Produk (`DELETE /api/products/{id}`):**
-  - [ ] Melakukan *soft delete* pada produk sehingga tidak muncul lagi di katalog, tetapi riwayat transaksi pada `order_items` tetap terjaga.
-  - [ ] Mengembalikan response konfirmasi berhasil (`200 OK` / `204 No Content`).
+- [x] **Tambah Produk (`POST /api/admin/products`):**
+  - [x] Validasi input: `category_id`, `name`, `description`, `price` minimal 1000, `stock`, dan `image_url`.
+  - [x] Generate `slug` unik otomatis dari `name`.
+  - [x] Mengembalikan response JSON produk yang baru dibuat dengan HTTP status `201 Created`.
+- [x] **Edit Produk (`PUT/PATCH /api/admin/products/{id}`):**
+  - [x] Validasi input pembaruan dan dukungan PATCH parsial.
+  - [x] Memperbarui `slug` unik secara aman jika `name` diubah.
+  - [x] Mengembalikan response JSON produk terbaru (`200 OK`) atau `404` jika tidak ditemukan.
+- [x] **Hapus Produk (`DELETE /api/admin/products/{id}`):**
+  - [x] Melakukan *soft delete* pada produk sehingga riwayat transaksi pada `order_items` tetap terjaga.
+  - [x] Mengembalikan response konfirmasi berhasil (`200 OK`).
 
 ---
 
 ## 3. Admin — List Order & Detail Order (API)
-- [ ] **Endpoint Daftar Order (`GET /api/orders`):** Mengembalikan daftar seluruh order (diurutkan dari yang terbaru) berisi `id`, `order_number`, `customer_name`, `customer_email`, `total_amount`, `status`, jumlah item, dan `created_at`.
-- [ ] **Endpoint Detail Order (`GET /api/orders/{id}` atau `{order_number}`):** Mengembalikan detail lengkap satu order beserta daftar `order_items` (snapshot `product_name`, `price`, `quantity`, `subtotal`), dan merespons `404` jika order tidak ditemukan.
+- [x] **Endpoint Daftar Order (`GET /api/admin/orders`):** Mengembalikan daftar order terbaru berisi `id`, `order_number`, `customer_name`, `customer_email`, `total_amount`, `status`, jumlah item, dan `created_at`.
+- [x] **Endpoint Detail Order (`GET /api/admin/orders/{id}`):** Mengembalikan detail order beserta daftar `order_items` dari snapshot dan merespons `404` jika order tidak ditemukan.
 
 ---
 
@@ -65,20 +65,20 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 ---
 
 ## 5. Kualitas API, Keamanan Dasar & Verifikasi
-- [ ] Konfigurasi CORS (`config/cors.php`) mengizinkan request dari origin frontend (React / Next.js).
-- [ ] Seluruh error validasi dan error server pada route `/api/*` selalu mengembalikan format JSON yang konsisten (bukan halaman HTML).
+- [x] Konfigurasi CORS (`config/cors.php`) mengizinkan request dari origin frontend (React / Next.js).
+- [x] Seluruh error validasi dan error server pada route `/api/*` selalu mengembalikan format JSON yang konsisten (bukan halaman HTML).
 - [ ] Seluruh endpoint telah diuji (via Postman / Insomnia / automated feature test) meliputi skenario sukses maupun gagal (stok habis, quantity melebihi stok, input tidak valid, produk tidak ditemukan).
 
 ## 6. Autentikasi Admin (API)
-- [ ] Install Laravel Sanctum (token-based).
-- [ ] `POST /api/login` (email + password) → mengembalikan token; `401` jika kredensial salah.
-- [ ] `POST /api/logout` → menghapus token aktif.
-- [ ] Middleware `admin` (cek `role === 'admin'`) → `403` jika bukan admin.
-- [ ] Proteksi route: `POST/PUT/PATCH/DELETE /api/products`, `GET /api/orders`, `GET /api/orders/{id}` hanya untuk admin.
+- [x] Install Laravel Sanctum (token-based).
+- [x] `POST /api/login` (email + password) → mengembalikan token; `401` jika kredensial salah.
+- [x] `POST /api/logout` → menghapus token aktif.
+- [x] Middleware `admin` (cek `role === 'admin'`) → `403` jika bukan admin.
+- [x] Proteksi route admin produk dan order dengan `auth:sanctum` serta middleware `admin`.
 - [ ] Route publik tetap terbuka: `GET /api/categories`, `GET /api/products`, `GET /api/products/{id}`, `POST /api/checkout`.
 
 ## 7. Penyempurnaan
-- [ ] Pagination pada `GET /api/products` dan `GET /api/orders` (`?page=`, `?per_page=`).
+- [x] Pagination pada list admin produk dan order (`?page=`, `?limit=`).
 - [ ] Checkout: gabungkan/tolak `product_id` duplikat di `items` (rule `distinct`).
 - [ ] Checkout: urutkan produk berdasarkan `id` sebelum `lockForUpdate()`.
 - [ ] Status order setelah checkout ditetapkan: `completed`.

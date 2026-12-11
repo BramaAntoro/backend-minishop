@@ -25,4 +25,11 @@ class OrderFactory extends Factory
             'status' => fake()->randomElement(['pending', 'completed', 'cancelled']),
         ];
     }
+
+    public function withItems(int $count = 1): static
+    {
+        return $this->has(OrderItemFactory::new()->count($count), 'items')->afterCreating(function (Order $order): void {
+            $order->update(['total_amount' => $order->items()->sum('subtotal')]);
+        });
+    }
 }
