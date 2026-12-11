@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Http\Request;
@@ -26,6 +27,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/{category}', 'show');
         Route::patch('/{category}', 'update');
         Route::delete('/{category}', 'destroy');
+    });
+
+    Route::middleware('admin')->prefix('/admin/orders')->controller(OrderController::class)->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{order}', 'show');
     });
 });
 
