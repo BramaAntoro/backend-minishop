@@ -23,7 +23,6 @@ class ApiResponse
     public static function error(string $message, int $status, ?array $errors = null): JsonResponse
     {
         $response = [
-            'success' => false,
             'message' => $message,
         ];
 
@@ -34,7 +33,7 @@ class ApiResponse
         return response()->json($response, $status);
     }
 
-    public static function unauthorized(string $message = 'Anda tidak terautentikasi.'): JsonResponse
+    public static function unauthorized(string $message = 'Anda tidak belum login, harap login terlebih dahulu.'): JsonResponse
     {
         return self::error($message, 401);
     }
@@ -49,7 +48,7 @@ class ApiResponse
         return self::error($message, 404);
     }
 
-    public static function serverError(string $message = 'Terjadi kesalahan pada server.'): JsonResponse
+    public static function serverError(string $message = 'Terjadi kesalahan di server. Silakan coba lagi beberapa saat lagi.'): JsonResponse
     {
         return self::error($message, 500);
     }
