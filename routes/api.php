@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\AuthController;
-use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -11,8 +11,13 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    Route::middleware('admin')->get('/admin/products', function () {
-        return ApiResponse::success(null, 'Stub produk admin.');
+    Route::middleware('admin')->prefix('/admin/products')->controller(ProductController::class)->name('admin.products.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{product}', 'show')->name('show');
+        Route::put('/{product}', 'update')->name('update');
+        Route::patch('/{product}', 'update')->name('update.patch');
+        Route::delete('/{product}', 'destroy')->name('destroy');
     });
 
     Route::middleware('admin')->prefix('/admin/categories')->controller(CategoryController::class)->group(function (): void {

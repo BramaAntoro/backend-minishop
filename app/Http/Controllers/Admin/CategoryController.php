@@ -24,7 +24,7 @@ class CategoryController extends Controller
             $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
             $query->whereRaw("name ILIKE ? ESCAPE E'\\\\'", ['%'.$escaped.'%']);
         }
-        $paginator = $query->orderBy($request->validated('sort', 'name'), $request->validated('direction', 'asc'))
+        $paginator = $query->orderBy($request->validated('sort', 'created_at'), $request->validated('direction', 'desc'))
             ->paginate(min((int) $request->validated('limit', 10), 100));
 
         return ApiResponse::paginated($paginator, CategoryResource::class, 'Daftar kategori berhasil diambil.');
