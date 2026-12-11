@@ -10,7 +10,7 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 - [x] Tabel `products` (`id`, `category_id` FK `restrictOnDelete`, `name`, `slug` unique, `description`, `price`, `image_url`, `stock`, `timestamps`, `deleted_at` soft delete) beserta index pada `name` dan `category_id`.
 - [x] Tabel `orders` (`id`, `order_number` unique, `customer_name`, `customer_email`, `total_amount`, `status`, `timestamps`).
 - [x] Tabel `order_items` (`id`, `order_id` FK `cascadeOnDelete`, `product_id` FK `nullOnDelete`, `product_name` snapshot, `price` snapshot, `quantity`, `subtotal`, `timestamps`).
-- [x] *Constraint* PostgreSQL aktif (`price >= 0`, `stock >= 0`, `quantity > 0`).
+- [ ] *Constraint* PostgreSQL aktif (`price >= 0`, `stock >= 0`, `quantity > 0`).
 - [x] Model Eloquent (`User`, `Category`, `Product`, `Order`, `OrderItem`) lengkap dengan `$fillable`, `$casts`, relasi, dan `SoftDeletes` pada `Product`.
 - [x] Seeder menghasilkan 1 akun admin, 4–5 kategori, dan minimal 10 produk dummy (termasuk variasi stok 0 dan stok kecil).
 
@@ -65,20 +65,20 @@ Dokumen ini digunakan sebagai daftar periksa (*checklist*) implementasi REST API
 ---
 
 ## 5. Kualitas API, Keamanan Dasar & Verifikasi
-- [ ] Konfigurasi CORS (`config/cors.php`) mengizinkan request dari origin frontend (React / Next.js).
-- [ ] Seluruh error validasi dan error server pada route `/api/*` selalu mengembalikan format JSON yang konsisten (bukan halaman HTML).
+- [x] Konfigurasi CORS (`config/cors.php`) mengizinkan request dari origin frontend (React / Next.js).
+- [x] Seluruh error validasi dan error server pada route `/api/*` selalu mengembalikan format JSON yang konsisten (bukan halaman HTML).
 - [ ] Seluruh endpoint telah diuji (via Postman / Insomnia / automated feature test) meliputi skenario sukses maupun gagal (stok habis, quantity melebihi stok, input tidak valid, produk tidak ditemukan).
 
 ## 6. Autentikasi Admin (API)
-- [ ] Install Laravel Sanctum (token-based).
-- [ ] `POST /api/login` (email + password) → mengembalikan token; `401` jika kredensial salah.
-- [ ] `POST /api/logout` → menghapus token aktif.
-- [ ] Middleware `admin` (cek `role === 'admin'`) → `403` jika bukan admin.
+- [x] Install Laravel Sanctum (token-based).
+- [x] `POST /api/login` (email + password) → mengembalikan token; `401` jika kredensial salah.
+- [x] `POST /api/logout` → menghapus token aktif.
+- [x] Middleware `admin` (cek `role === 'admin'`) → `403` jika bukan admin.
 - [ ] Proteksi route: `POST/PUT/PATCH/DELETE /api/products`, `GET /api/orders`, `GET /api/orders/{id}` hanya untuk admin.
 - [ ] Route publik tetap terbuka: `GET /api/categories`, `GET /api/products`, `GET /api/products/{id}`, `POST /api/checkout`.
 
 ## 7. Penyempurnaan
-- [ ] Pagination pada `GET /api/products` dan `GET /api/orders` (`?page=`, `?per_page=`).
+- [ ] Pagination pada `GET /api/products` dan `GET /api/orders` (`?page=`, `?limit=`).
 - [ ] Checkout: gabungkan/tolak `product_id` duplikat di `items` (rule `distinct`).
 - [ ] Checkout: urutkan produk berdasarkan `id` sebelum `lockForUpdate()`.
 - [ ] Status order setelah checkout ditetapkan: `completed`.
