@@ -63,11 +63,6 @@ class ApiResponse
         return response()->json($response, 409);
     }
 
-    public static function unauthorized(string $message = 'Anda tidak belum login, harap login terlebih dahulu.'): JsonResponse
-    {
-        return self::error($message, 401);
-    }
-
     public static function forbidden(string $message = 'Anda tidak memiliki izin untuk melakukan tindakan ini.'): JsonResponse
     {
         return self::error($message, 403);
