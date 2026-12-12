@@ -12,7 +12,7 @@ MiniShop Backend adalah layanan REST API berbasis Laravel untuk aplikasi e-comme
 | --- | --- | --- |
 | Backend Runtime | PHP `^8.3` | Mendukung fitur bahasa modern dan performa yang stabil untuk Laravel 13. |
 | Web Framework | Laravel Framework `^13.17` | Menyediakan routing API, Eloquent ORM, Form Request validation, dan transaksi database yang rapi. |
-| Autentikasi API | Laravel Sanctum `^4.0` | Mengelola autentikasi *bearer token* yang ringan untuk endpoint admin. |
+| API | Laravel HTTP API | Menyediakan katalog, checkout, dan endpoint pengelolaan admin. |
 | Database | PostgreSQL | Mendukung `SELECT ... FOR UPDATE` untuk penguncian stok saat checkout, `CHECK` constraint, dan pencarian `ILIKE`. |
 | Frontend | Next.js *(repo terpisah)* | Menangani antarmuka toko dan *cart* di sisi client; diizinkan mengakses API melalui konfigurasi CORS (`FRONTEND_URL`). |
 
@@ -81,10 +81,6 @@ MiniShop Backend adalah layanan REST API berbasis Laravel untuk aplikasi e-comme
 ### Data Seed
 
 Seeder utama (`DatabaseSeeder`) menghasilkan:
-- **1 akun admin (dev):**
-  - Email: `admin@minishop.com`
-  - Password: `password`
-  - > **Peringatan:** Segera ubah email dan password admin ini sebelum deployment ke production.
 - **5 kategori:** `Adventure`, `Camping`, `Climbing`, `Cycling`, `Travel`.
 - **10 produk:** `Outdoor Gear 1` sampai `Outdoor Gear 10` (termasuk variasi stok `0` pada item ke-1 dan stok `2` pada item ke-2).
 
@@ -113,43 +109,30 @@ Semua endpoint `/api/*` mengembalikan JSON (termasuk error validasi dan error se
 - **Gagal Validasi (`422`):** `{ "message": "...", "errors": { "field": ["pesan error"] } }`
 - **Conflict (`409`):** `{ "success": false, "message": "...", "data": ... }` *(opsional `data`)*
 
-### Autentikasi Admin & Rate Limit
+### Rate Limit
 
-- Endpoint admin dilindungi middleware `auth:sanctum` dan `admin` (`role === 'admin'`).
-- Sertakan header berikut pada setiap request admin dan logout:
-  ```http
-  Authorization: Bearer <token>
-  ```
-- **Rate Limit (Throttle):**
-  - `POST /api/login`: `5` request/menit per IP (`throttle:login`).
-  - Katalog publik (`GET /api/categories`, `GET /api/products`, `GET /api/products/{slug}`): `60` request/menit.
-  - `POST /api/checkout`: `10` request/menit.
+- Endpoint admin: `120` request/menit per IP.
+- Katalog publik (`GET /api/categories`, `GET /api/products`, `GET /api/products/{slug}`): `60` request/menit.
+- `POST /api/checkout`: `10` request/menit.
 - **Batas Pagination:** Parameter `limit` pada seluruh endpoint list maksimal `100` (nilai di atas 100 otomatis dibatasi menjadi 100).
 
 ---
 
 ### Grup Endpoint
 
-#### 1. Auth
-| Method | Endpoint | Auth | Deskripsi |
-| --- | --- | --- | --- |
-| `POST` | `/api/login` | Publik | Login admin dan menghasilkan bearer token Sanctum. |
-| `POST` | `/api/logout` | `auth:sanctum` | Menghapus access token yang sedang digunakan. |
-| `GET` | `/api/user` | `auth:sanctum` | Mengembalikan data user yang sedang terautentikasi. |
-
-#### 2. Katalog Publik
+#### 1. Katalog Publik
 | Method | Endpoint | Auth | Deskripsi |
 | --- | --- | --- | --- |
 | `GET` | `/api/categories` | Publik | Daftar semua kategori terurut nama beserta jumlah produk aktif (`products_count`). |
 | `GET` | `/api/products` | Publik | Daftar produk aktif (paginated) dengan filter pencarian, kategori, dan pengurutan. |
 | `GET` | `/api/products/{slug}` | Publik | Detail produk aktif berdasarkan `slug` beserta data kategorinya. |
 
-#### 3. Checkout
+#### 2. Checkout
 | Method | Endpoint | Auth | Deskripsi |
 | --- | --- | --- | --- |
 | `POST` | `/api/checkout` | Publik | Membuat order baru, mengunci stok dengan `lockForUpdate()`, dan mengurangi stok produk. |
 
-#### 4. Admin Kategori
+#### 3. Admin Kategori
 | Method | Endpoint | Auth | Deskripsi |
 | --- | --- | --- | --- |
 | `GET` | `/api/admin/categories` | Admin | Daftar kategori (paginated) beserta `products_count`. |
@@ -158,7 +141,7 @@ Semua endpoint `/api/*` mengembalikan JSON (termasuk error validasi dan error se
 | `PATCH` | `/api/admin/categories/{category}` | Admin | Memperbarui nama dan slug kategori. |
 | `DELETE` | `/api/admin/categories/{category}` | Admin | Menghapus kategori (dengan mekanisme konfirmasi jika masih ada produk *soft-deleted*). |
 
-#### 5. Admin Produk
+#### 4. Admin Produk
 | Method | Endpoint | Auth | Deskripsi |
 | --- | --- | --- | --- |
 | `GET` | `/api/admin/products` | Admin | Daftar produk (paginated), mendukung filter produk aktif/terhapus. |
@@ -167,7 +150,7 @@ Semua endpoint `/api/*` mengembalikan JSON (termasuk error validasi dan error se
 | `PUT` / `PATCH` | `/api/admin/products/{product}` | Admin | Memperbarui data produk (penuh via `PUT` atau parsial via `PATCH`). |
 | `DELETE` | `/api/admin/products/{product}` | Admin | Melakukan *soft delete* pada produk. |
 
-#### 6. Admin Order
+#### 5. Admin Order
 | Method | Endpoint | Auth | Deskripsi |
 | --- | --- | --- | --- |
 | `GET` | `/api/admin/orders` | Admin | Daftar order (paginated) beserta `items_count`. |
@@ -187,31 +170,6 @@ Semua endpoint `/api/*` mengembalikan JSON (termasuk error validasi dan error se
 ---
 
 ### Contoh Request & Response
-
-#### `POST /api/login`
-Request:
-```json
-{
-  "email": "admin@minishop.com",
-  "password": "password"
-}
-```
-Response (`200 OK`):
-```json
-{
-  "success": true,
-  "message": "Login berhasil.",
-  "data": {
-    "token": "1|laravel_sanctum_token_example",
-    "user": {
-      "id": 1,
-      "name": "Admin",
-      "email": "admin@minishop.com",
-      "role": "admin"
-    }
-  }
-}
-```
 
 #### `GET /api/products?search=Outdoor&category=adventure&page=1&limit=12`
 Response (`200 OK`):
@@ -357,7 +315,6 @@ Response Gagal Stok Tidak Cukup (`422 Unprocessable Entity`):
 - **Tidak ada ubah status atau hapus order:** Admin hanya dapat melihat daftar dan detail order.
 - **Tidak ada endpoint publik untuk melihat order:** Ringkasan order hanya dikembalikan pada respons `POST /api/checkout`.
 - **Tidak ada `Idempotency-Key` pada checkout:** Klik ganda pada `POST /api/checkout` dapat membuat dua order terpisah selama stok masih mencukupi.
-- **Tidak ada registrasi/login customer:** Autentikasi hanya tersedia untuk admin.
-- **Token Sanctum tanpa refresh dan tanpa masa kedaluwarsa:** `expiration` pada `config/sanctum.php` bernilai `null`.
+- **Tidak ada autentikasi/otorisasi bawaan:** Endpoint admin dapat dipanggil tanpa token; letakkan API di jaringan tepercaya atau tambahkan gateway sebelum produksi.
 - **Rate limit sederhana:** Pembatasan request masih menggunakan konfigurasi dasar Laravel per IP/rute.
 - **Automated feature test belum lengkap:** `tests/Feature` saat ini hanya berisi `ExampleTest.php`, dan `phpunit.xml` menggunakan `sqlite :memory:` yang tidak kompatibel dengan sintaks `ILIKE` PostgreSQL.

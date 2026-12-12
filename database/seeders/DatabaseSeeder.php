@@ -4,9 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,10 +13,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::updateOrCreate(['email' => 'admin@minishop.com'], [
-            'name' => 'Admin', 'password' => Hash::make('password'), 'role' => 'admin',
-        ]);
-
         $categories = collect(['Adventure', 'Camping', 'Climbing', 'Cycling', 'Travel'])->mapWithKeys(
             fn (string $name) => [$name => Category::firstOrCreate(['slug' => str($name)->slug()], ['name' => $name])]
         );
