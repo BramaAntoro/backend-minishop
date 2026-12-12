@@ -1,5 +1,8 @@
 .git
-vendor
-node_modules
 .env
-storage/logs/*
+.env.*
+!.env.example
+database/database.sqlite
+node_modules
+tests
+vendor
