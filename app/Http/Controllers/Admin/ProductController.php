@@ -12,8 +12,9 @@ use App\Services\ProductSlugService;
 use App\Support\ApiResponse;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -44,7 +45,7 @@ class ProductController extends Controller
 
     public function store(StoreProductRequest $request, ProductSlugService $slugs): JsonResponse
     {
-        return $this->persist($request->validated(), null, $slugs, true, $request->getSchemeAndHttpHost());
+        return $this->persist($request->validated(), null, $slugs, true);
     }
 
     public function show(int $product): JsonResponse
@@ -59,7 +60,7 @@ class ProductController extends Controller
         $record = Product::findOrFail($product);
         $data = $request->validated();
         if (isset($data['image']) || (isset($data['name']) && $data['name'] !== $record->name)) {
-            return $this->persist($data, $record, $slugs, false, $request->getSchemeAndHttpHost());
+            return $this->persist($data, $record, $slugs, false);
         }
         $record->update($data);
 
@@ -74,7 +75,7 @@ class ProductController extends Controller
         return ApiResponse::success(null, 'Produk berhasil dihapus.');
     }
 
-    private function persist(array $data, ?Product $record, ProductSlugService $slugs, bool $created, string $baseUrl): JsonResponse
+    private function persist(array $data, ?Product $record, ProductSlugService $slugs, bool $created): JsonResponse
     {
         if (isset($data['name']) && Str::slug($data['name']) === '') {
             return ApiResponse::error('Data yang diberikan tidak valid.', 422, ['name' => ['Nama produk harus mengandung huruf atau angka.']]);
@@ -82,8 +83,7 @@ class ProductController extends Controller
         $oldImageUrl = $record?->image_url;
         $storedPath = null;
         if (isset($data['image'])) {
-            $storedPath = Storage::disk('public')->putFile('products', $data['image']);
-            $data['image_url'] = rtrim($baseUrl, '/').'/storage/'.ltrim($storedPath, '/');
+            [$storedPath, $data['image_url']] = $this->uploadImage($data['image']);
             unset($data['image']);
         }
 
@@ -103,7 +103,7 @@ class ProductController extends Controller
                 });
 
                 if ($storedPath !== null && $oldImageUrl !== null && $oldImageUrl !== $product->image_url) {
-                    $this->deleteStoredImage($oldImageUrl);
+                    $this->deleteSupabaseImage($oldImageUrl);
                 }
 
                 return $created
@@ -112,13 +112,13 @@ class ProductController extends Controller
             } catch (QueryException $exception) {
                 if ($attempt === 1 || ! str_contains($exception->getMessage(), 'products_slug_unique')) {
                     if ($storedPath !== null) {
-                        Storage::disk('public')->delete($storedPath);
+                        $this->deleteSupabaseObject($storedPath);
                     }
                     throw $exception;
                 }
             } catch (Throwable $exception) {
                 if ($storedPath !== null) {
-                    Storage::disk('public')->delete($storedPath);
+                    $this->deleteSupabaseObject($storedPath);
                 }
                 throw $exception;
             }
@@ -127,15 +127,60 @@ class ProductController extends Controller
         return ApiResponse::serverError();
     }
 
-    private function deleteStoredImage(?string $imageUrl): void
+    /** @return array{string, string} */
+    private function uploadImage(UploadedFile $file): array
     {
-        if (! $imageUrl) {
+        $path = 'products/'.Str::uuid().'.'.$file->extension();
+        $config = config('services.supabase');
+        $url = rtrim((string) $config['url'], '/').'/storage/v1/object/'.rawurlencode((string) $config['bucket']).'/'.$this->encodePath($path);
+        $content = file_get_contents($file->getRealPath());
+        if ($content === false) {
+            throw new \RuntimeException('Gagal membaca file gambar.');
+        }
+
+        Http::timeout(30)
+            ->withHeaders([
+                'Authorization' => 'Bearer '.$config['key'],
+                'apikey' => $config['key'],
+                'x-upsert' => 'false',
+            ])
+            ->withBody($content, $file->getMimeType() ?: 'application/octet-stream')
+            ->post($url)
+            ->throw();
+
+        return [
+            $path,
+            rtrim((string) $config['url'], '/').'/storage/v1/object/public/'.rawurlencode((string) $config['bucket']).'/'.$this->encodePath($path),
+        ];
+    }
+
+    private function deleteSupabaseImage(?string $imageUrl): void
+    {
+        $config = config('services.supabase');
+        $prefix = rtrim((string) $config['url'], '/').'/storage/v1/object/public/'.rawurlencode((string) $config['bucket']).'/';
+        if ($imageUrl && str_starts_with($imageUrl, $prefix)) {
+            $this->deleteSupabaseObject(rawurldecode(substr($imageUrl, strlen($prefix))));
+        }
+    }
+
+    private function deleteSupabaseObject(?string $path): void
+    {
+        if (! $path) {
             return;
         }
 
-        $path = parse_url($imageUrl, PHP_URL_PATH);
-        if (is_string($path) && str_starts_with($path, '/storage/')) {
-            Storage::disk('public')->delete(ltrim(substr($path, strlen('/storage/')), '/'));
-        }
+        $config = config('services.supabase');
+        $url = rtrim((string) $config['url'], '/').'/storage/v1/object/'.rawurlencode((string) $config['bucket']).'/'.$this->encodePath($path);
+        Http::timeout(30)
+            ->withHeaders([
+                'Authorization' => 'Bearer '.$config['key'],
+                'apikey' => $config['key'],
+            ])
+            ->delete($url);
+    }
+
+    private function encodePath(string $path): string
+    {
+        return implode('/', array_map('rawurlencode', explode('/', $path)));
     }
 }
