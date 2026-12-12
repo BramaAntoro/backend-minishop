@@ -14,6 +14,7 @@ MiniShop Backend adalah layanan REST API berbasis Laravel untuk aplikasi e-comme
 | Web Framework | Laravel Framework `^13.17` | Menyediakan routing API, Eloquent ORM, Form Request validation, dan transaksi database yang rapi. |
 | API | Laravel HTTP API | Menyediakan katalog, checkout, dan endpoint pengelolaan admin. |
 | Database | PostgreSQL | Mendukung `SELECT ... FOR UPDATE` untuk penguncian stok saat checkout, `CHECK` constraint, dan pencarian `ILIKE`. |
+| Object Storage | Supabase Storage | Menyimpan foto produk yang diunggah melalui endpoint admin. |
 | Frontend | Next.js *(repo terpisah)* | Menangani antarmuka toko dan *cart* di sisi client; diizinkan mengakses API melalui konfigurasi CORS (`FRONTEND_URL`). |
 
 ---
@@ -55,12 +56,25 @@ MiniShop Backend adalah layanan REST API berbasis Laravel untuk aplikasi e-comme
    DB_PASSWORD=your_password
    ```
 
-5. **Jalankan migrasi dan seeder utama**
+5. **Konfigurasi Supabase Storage**
+
+   Buat bucket baru pada Supabase Dashboard melalui **Storage → New bucket** dengan nama yang sama seperti `SUPABASE_BUCKET`, lalu jadikan bucket tersebut **public** agar URL foto dapat ditampilkan oleh frontend.
+
+   Tambahkan konfigurasi berikut ke `.env`:
+   ```env
+   SUPABASE_URL=https://your-project-ref.supabase.co
+   SUPABASE_SECRET_KEY=your-server-only-secret-key
+   SUPABASE_BUCKET=product-images
+   ```
+
+   `SUPABASE_SECRET_KEY` hanya boleh disimpan di backend dan tidak boleh dikirim ke frontend atau di-commit ke repository. Implementasi saat ini menggunakan Storage REST API Supabase, sehingga tidak memerlukan `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, atau dependency S3 tambahan.
+
+6. **Jalankan migrasi dan seeder utama**
    ```bash
    php artisan migrate:fresh --seed
    ```
 
-6. **Jalankan server pengembangan**
+7. **Jalankan server pengembangan**
    ```bash
    php artisan serve
    ```
@@ -77,6 +91,9 @@ MiniShop Backend adalah layanan REST API berbasis Laravel untuk aplikasi e-comme
 | `DB_DATABASE` | `laravel` *(komentar)* | Nama database PostgreSQL. |
 | `DB_USERNAME` | `root` *(komentar)* | Username database PostgreSQL. |
 | `DB_PASSWORD` | *(kosong, komentar)* | Password database PostgreSQL. |
+| `SUPABASE_URL` | *(kosong)* | URL project Supabase, misalnya `https://your-project-ref.supabase.co`. |
+| `SUPABASE_SECRET_KEY` | *(kosong)* | Secret key server-only untuk upload dan penghapusan object. Jangan expose ke frontend. |
+| `SUPABASE_BUCKET` | `product-images` | Nama bucket Supabase Storage untuk foto produk. Bucket harus public agar URL foto bisa diakses. |
 
 ### Data Seed
 
@@ -149,6 +166,21 @@ Semua endpoint `/api/*` mengembalikan JSON (termasuk error validasi dan error se
 | `GET` | `/api/admin/products/{product}` | Admin | Detail produk aktif berdasarkan ID. |
 | `PUT` / `PATCH` | `/api/admin/products/{product}` | Admin | Memperbarui data produk (penuh via `PUT` atau parsial via `PATCH`). |
 | `DELETE` | `/api/admin/products/{product}` | Admin | Melakukan *soft delete* pada produk. |
+
+Upload foto produk menggunakan `multipart/form-data` pada field `image` (JPG/JPEG/PNG/WEBP, maksimal 2 MB). Field `image_url` tetap dapat digunakan sebagai alternatif, tetapi tidak boleh dikirim bersamaan dengan `image`.
+
+Contoh:
+```bash
+curl -X POST http://localhost:8000/api/admin/products \
+  -F category_id=1 \
+  -F name="Tenda Adventure" \
+  -F description="Tenda untuk perjalanan outdoor" \
+  -F price=1500000 \
+  -F stock=10 \
+  -F image=@/path/to/tenda.jpg
+```
+
+Foto yang berhasil diunggah akan disimpan di bucket Supabase dan URL publiknya dikembalikan pada field `image_url`. Untuk update parsial, gunakan `PATCH /api/admin/products/{product}` dengan format yang sama.
 
 #### 5. Admin Order
 | Method | Endpoint | Auth | Deskripsi |
@@ -310,7 +342,7 @@ Response Gagal Stok Tidak Cukup (`422 Unprocessable Entity`):
 ## 5. Known Limitations
 
 - **Tidak ada payment gateway:** Pembayaran belum terintegrasi; status order langsung ditetapkan `completed` setelah checkout berhasil.
-- **Tidak ada upload gambar:** Produk hanya menerima URL gambar (`image_url` dengan protokol `http`/`https`).
+- **Penyimpanan gambar bergantung pada Supabase Storage:** Upload foto produk memerlukan bucket Supabase yang public dan konfigurasi `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, serta `SUPABASE_BUCKET`.
 - **Tidak ada restore produk:** Produk yang dihapus (*soft delete*) belum memiliki endpoint untuk dipulihkan kembali.
 - **Tidak ada ubah status atau hapus order:** Admin hanya dapat melihat daftar dan detail order.
 - **Tidak ada endpoint publik untuk melihat order:** Ringkasan order hanya dikembalikan pada respons `POST /api/checkout`.
